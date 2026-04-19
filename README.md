@@ -6,8 +6,8 @@ This project is currently under development.
 ## Setup
 To install the package in editable mode
 ```bash
-cd path-to-projects
-git clone https://gitlab.com/your-group/your-project.git
+cd <path-to-your-projects-folder>
+git clone git@gitlab.inria.fr:feffa/torchloudness.git
 cd torchloudness
 uv pip install -e
 ``` 
