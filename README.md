@@ -9,7 +9,7 @@ To install the package in editable mode
 cd <path-to-your-projects-folder>
 git clone git@gitlab.inria.fr:feffa/torchloudness.git
 cd torchloudness
-uv pip install -e .
+pip install -e .
 ``` 
 
 ## Details
