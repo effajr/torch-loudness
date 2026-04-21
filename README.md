@@ -52,4 +52,4 @@ mono_ltloud = moodel.acg_integration(in_sig=mono_stloud, mode="long")
 # Partial loudness
 spec_part_loud, mono_part_loud = model.partial_loudness(sig=x, noise=y, fs=16000)
 ``` 
-**Reference:** Brian R. Glasberg and Brian C. J. Moore.  “A Model of Loudness Applicable to Time-Varying Sounds,” *J. Audio Eng. Soc.*, 50(5):331-342, 2002. https://aes.org/publications/elibrary-page/?id=10272
+**Reference:** Brian R. Glasberg and Brian C. J. Moore.  “A Model of Loudness Applicable to Time-Varying Sounds,” *J. Audio Eng. Soc.*, 50(5):331-342, 2002. https://aes.org/publications/elibrary-page/?id=11081
