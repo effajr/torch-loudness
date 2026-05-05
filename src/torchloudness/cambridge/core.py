@@ -158,7 +158,7 @@ class CamLoudnessModel(nn.Module):
     def partial_loudness(self, sig:Tensor, noise:Tensor, fs:int, eps: float=1e-12) -> Tuple[Tensor, Tensor]:
         # First, compute excitation levels
         e_sig = self.compute_excitation(sig, fs, db_scale=False)
-        e_noise = self.compute_excitation(noise, fs, scale=False)
+        e_noise = self.compute_excitation(noise, fs, db_scale=False)
         device = e_sig.device
         # Compute excitation at masked threshold
         tn = self.k * e_noise + self.tq
