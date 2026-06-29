@@ -109,7 +109,7 @@ class CamLoudnessModel(nn.Module):
         mask = (freq_idx >= lo) & (freq_idx <= hi)
         mask = mask.to(self.dtype)       
         # We squeeze dim 1 to matmul with mask (freq, erb)
-        erb_int = torch.matmul(comp_int.squeeze(1), mask)   # (batch, time, erb)  
+        erb_int = torch.matmul(comp_int, mask)   # (batch, time, erb)  
         erb_db = 10 * torch.log10(erb_int / (20e-6)**2 + 1e-8)
         # Interpolation of ERB levels back to FFT frequencies
         dist = (freq_idx - self.erb_fc.unsqueeze(0)).abs()  # (n_fft, n_erb)

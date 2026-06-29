@@ -44,7 +44,8 @@ class Glasberg2002(CamLoudnessModel):
 
     @staticmethod
     def frame_signal(in_sig: Tensor, frame_len: int, hop: int, n_frames: int) -> Tensor:
-        return in_sig.as_strided(size=(n_frames, frame_len), stride=(hop, 1))
+        batch_size = in_sig.shape[0]
+        return in_sig.as_strided(size=(batch_size, n_frames, frame_len), stride=(in_sig.stride(0), hop, 1))
 
     def acg_integration(self, in_sig: Tensor, alpha_a: Optional[float] = None, alpha_r: Optional[float] = None, mode: Optional[str] = None) -> Tensor:
         # Definition of integration parameters
@@ -91,7 +92,7 @@ class Glasberg2002(CamLoudnessModel):
             spects.append(s)
         # Stitching of the multi-resolution spectrum
         half = self.fft_len // 2 + 1
-        spect = torch.zeros((batch_size, frames.shape[0], half), device=device, dtype=self.dtype)
+        spect = torch.zeros((batch_size, frames.shape[1], half), device=device, dtype=self.dtype)
         comp_fq = torch.linspace(0, self.fs/2, half, device=device, dtype=self.dtype)
         one_hz = (self.fft_len + 2) / self.fs
         v = self.v_limiting_indices
