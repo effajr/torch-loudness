@@ -96,8 +96,8 @@ class CamLoudnessModel(nn.Module):
     def compute_psd(self, sig: Tensor)-> Tuple[Tensor, Tensor]:
         pass
 
-    def compute_excitation(self, sig: Tensor, sr: int, db_scale: bool=True) -> Tensor:
-        if sr != self.fs:
+    def compute_excitation(self, sig: Tensor, fs: int, db_scale: bool=True) -> Tensor:
+        if fs != self.fs:
             raise ValueError(f"Please resample input to {self.fs} Hz before passing to the model.")
         # Preprocessing and PSD computation
         sig = self._preprocess_signal(sig)
