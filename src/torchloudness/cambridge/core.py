@@ -177,10 +177,10 @@ class CamLoudnessModel(nn.Module):
                             * (((self.tq*self.g + self.a).pow(self.alpha) - self.a.pow(self.alpha)) / ((e_noise*(1+self.k) + self.tq).pow(0.5) - e_noise.pow(0.5)))\
                             * ((e_sig+e_noise).pow(0.5) - e_noise.pow(0.5))     # Eq. 20
         # Specific loudness: masks
-        mask1 = ((e_sig >= tn).to(int) & ((e_sig+e_noise) <= 1e10).to(int)).to(dtype=torch.float64, device=device)
-        mask2 = ((e_sig < tn).to(int) & ((e_sig+e_noise) <= 1e10).to(int)).to(dtype=torch.float64, device=device)
-        mask3 = ((e_sig >= tn).to(int) & ((e_sig+e_noise) > 1e10).to(int)).to(dtype=torch.float64, device=device)
-        mask4 = ((e_sig < tn).to(int) & ((e_sig+e_noise) > 1e10).to(int)).to(dtype=torch.float64, device=device)
+        mask1 = ((e_sig >= tn).to(int) & ((e_sig+e_noise) <= 1e10).to(int)).to(dtype=self.dtype, device=device)
+        mask2 = ((e_sig < tn).to(int) & ((e_sig+e_noise) <= 1e10).to(int)).to(dtype=self.dtype, device=device)
+        mask3 = ((e_sig >= tn).to(int) & ((e_sig+e_noise) > 1e10).to(int)).to(dtype=self.dtype, device=device)
+        mask4 = ((e_sig < tn).to(int) & ((e_sig+e_noise) > 1e10).to(int)).to(dtype=self.dtype, device=device)
         # Specific loudness
         spec_loud = spec_loud1*mask1 + spec_loud2*mask2 + spec_loud3*mask3 + spec_loud4*mask4
         # Monaural loudness
