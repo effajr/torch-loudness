@@ -19,7 +19,7 @@ class CamLoudnessModel(nn.Module):
         defaults = {'f_low': 20,
                     'erb_step': 0.25,
                     'erb_fc_min': 50,
-                    'erb_fc_max': 15000}    # Could it be adapted to avoid unnecessary erb bands ? (fs = 16 kHz)
+                    'erb_fc_max': 15000}
         defaults.update(kwargs)
         for (k, v) in defaults.items():
             setattr(self, k, v)
@@ -96,9 +96,7 @@ class CamLoudnessModel(nn.Module):
     def compute_psd(self, sig: Tensor)-> Tuple[Tensor, Tensor]:
         pass
 
-    def compute_excitation(self, sig: Tensor, fs: int, db_scale: bool=True) -> Tensor:
-        if fs != self.fs:
-            raise ValueError(f"Please resample input to {self.fs} Hz before passing to the model.")
+    def compute_excitation(self, sig: Tensor, db_scale: bool=True) -> Tensor:
         # Preprocessing and PSD computation
         sig = self._preprocess_signal(sig)
         comp_fq, comp_int = self.compute_psd(sig)  # comp_int: (batch, 1, time, freq)
@@ -136,9 +134,9 @@ class CamLoudnessModel(nn.Module):
         else:
             return excitation
     
-    def inst_loudness(self, sig: Tensor, fs: int) -> Tuple[Tensor, Tensor]:
+    def inst_loudness(self, sig: Tensor) -> Tuple[Tensor, Tensor]:
         # First, compute excitation level
-        excitation = self.compute_excitation(sig, fs, db_scale=False)
+        excitation = self.compute_excitation(sig, db_scale=False)
         device = excitation.device
         # Specific loudness: components
         spec_loud1 = self.c * (2.0*excitation / (excitation+self.tq)).pow(1.5) * \
@@ -155,10 +153,10 @@ class CamLoudnessModel(nn.Module):
         monaural_loud = spec_loud.sum(dim=-1) * self.erb_step
         return spec_loud, monaural_loud
     
-    def partial_loudness(self, sig:Tensor, noise:Tensor, fs:int, eps: float=1e-12) -> Tuple[Tensor, Tensor]:
+    def partial_loudness(self, sig:Tensor, noise:Tensor, eps: float=1e-12) -> Tuple[Tensor, Tensor]:
         # First, compute excitation levels
-        e_sig = self.compute_excitation(sig, fs, db_scale=False)
-        e_noise = self.compute_excitation(noise, fs, db_scale=False)
+        e_sig = self.compute_excitation(sig, db_scale=False)
+        e_noise = self.compute_excitation(noise, db_scale=False)
         device = e_sig.device
         # Compute excitation at masked threshold
         tn = self.k * e_noise + self.tq

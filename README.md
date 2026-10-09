@@ -23,14 +23,14 @@ Two models are currently supported:
 import torch
 from torchloudness.cambridge import Moore1997
 
-x = torch.rand((1, 2*16000)).cuda()
+x = torch.rand((1, 2*16000)).cuda()  # Don't use `.cuda()` when working on CPU
 y = torch.rand((1, 2*16000)).cuda()
-model = Moore1997(fs=16000).to("cuda")
+model = Moore1997(fs=16000).to("cuda")  # Don't use `to.("cuda")` when working on CPU
 
 # Loudness
-spec_loud, mono_loud = model.inst_loudness(sig=x, fs=16000)
+spec_loud, mono_loud = model.inst_loudness(sig=x)
 # Partial loudness
-spec_part_loud, mono_part_loud = model.partial_loudness(sig=x, noise=y, fs=16000)
+spec_part_loud, mono_part_loud = model.partial_loudness(sig=x, noise=y)
 ``` 
 **Reference:** Brian C. J. Moore, Brian R. Glasberg, and Thomas Baer. “A Model for the Prediction of Thresholds, Loudness, and Partial Loudness,” *J. Audio Eng. Soc.*, 45(4):224-240, 1997. Available: https://aes.org/publications/elibrary-page/?id=10272
 
@@ -39,17 +39,17 @@ spec_part_loud, mono_part_loud = model.partial_loudness(sig=x, noise=y, fs=16000
 import torch
 from torchloudness.cambridge import Glasberg2002
 
-x = torch.rand((1, 2*16000)).cuda()
+x = torch.rand((1, 2*16000)).cuda()  # Don't use `.cuda()` when working on CPU
 y = torch.rand((1, 2*16000)).cuda()
-model = Glasberg2002(time_step=1e-3, fs=16000).to("cuda")
+model = Glasberg2002(time_step=1e-3, fs=16000).to("cuda")  # Don't use `to.("cuda")` when working on CPU
 
 # Instantaneous loudness
-spec_loud, mono_loud = model.inst_loudness(sig=x, fs=16000)
+spec_loud, mono_loud = model.inst_loudness(sig=x)
 # Short-term loudness
 mono_stloud = moodel.acg_integration(in_sig=mono_loud, mode="short")
 # Long-term loudness
 mono_ltloud = moodel.acg_integration(in_sig=mono_stloud, mode="long")
 # Partial loudness
-spec_part_loud, mono_part_loud = model.partial_loudness(sig=x, noise=y, fs=16000)
+spec_part_loud, mono_part_loud = model.partial_loudness(sig=x, noise=y)
 ``` 
 **Reference:** Brian R. Glasberg and Brian C. J. Moore.  “A Model of Loudness Applicable to Time-Varying Sounds,” *J. Audio Eng. Soc.*, 50(5):331-342, 2002. https://aes.org/publications/elibrary-page/?id=11081
