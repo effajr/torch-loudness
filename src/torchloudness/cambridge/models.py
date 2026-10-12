@@ -97,12 +97,10 @@ class Glasberg2002(CamLoudnessModel):
         one_hz = (self.fft_len + 2) / self.fs
         v = self.v_limiting_indices
         bins = [int(round(vk * one_hz)) for vk in v]
-        spect[..., bins[0]+1:] = torch.abs(spects[0][..., bins[0]+1:])**2 / hann_norm[0]
-        spect[..., bins[1]+1:bins[0]+1] = torch.abs(spects[1][..., bins[1]+1:bins[0]+1])**2 / hann_norm[1]
-        spect[..., bins[2]+1:bins[1]+1] = torch.abs(spects[2][..., bins[2]+1:bins[1]+1])**2 / hann_norm[2]
-        spect[..., bins[3]+1:bins[2]+1] = torch.abs(spects[3][..., bins[3]+1:bins[2]+1])**2 / hann_norm[3]
-        spect[..., bins[4]+1:bins[3]+1] = torch.abs(spects[4][..., bins[4]+1:bins[3]+1])**2 / hann_norm[4]
-        spect[..., :bins[4]] = torch.abs(spects[5][..., :bins[4]])**2 / hann_norm[5]
+        bounds = [0] + bins[::-1] + [half]                 # [0, b4, b3, b2, b1, b0, half]
+        for j in range(6):                                 # j=5 (64 ms) ... j=0 (2 ms)
+            lo, hi = bounds[5 - j], bounds[6 - j]
+            spect[..., lo:hi] = torch.abs(spects[j][..., lo:hi]) ** 2 / hann_norm[j]
         # Application of the outer/midle ear filter (in the frequency domain)
         if not hasattr(self, 'outer_middle_tf') or self.outer_middle_tf is None:
              self.outer_middle_tf = self._get_outer_middle_gain(comp_fq)        
