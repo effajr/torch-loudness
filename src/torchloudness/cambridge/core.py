@@ -95,44 +95,59 @@ class CamLoudnessModel(nn.Module):
     @abstractmethod
     def compute_psd(self, sig: Tensor)-> Tuple[Tensor, Tensor]:
         pass
+    
+    @staticmethod
+    def _apply_filters(comp_int: Tensor, w: Tensor) -> Tensor:
+        """Linear excitation of PSD comp_int through the fixed filters w."""
+        # Equivalent to (w * comp_int.unsqueeze(-1)).sum(dim=-2) without the extra 4D buffer
+        intensity = torch.matmul(comp_int.unsqueeze(-2), w).squeeze(-2)  # (batch, time, n_erb)
+        return intensity / (20e-6)**2
 
-    def compute_excitation(self, sig: Tensor, db_scale: bool=True) -> Tensor:
-        # Preprocessing and PSD computation
-        sig = self._preprocess_signal(sig)
-        comp_fq, comp_int = self.compute_psd(sig)  # comp_int: (batch, 1, time, freq)
+    def _filter_weights(self, comp_fq: Tensor, comp_int: Tensor) -> Tensor:
+        """Level-dependent roex weights derived from the PSD of the sound that sets
+        the filter shapes. Returns w of shape (batch, time, n_fft, n_erb)."""
         # ERB-band intensity level (for level-dependent p)
         freq_idx = comp_fq.unsqueeze(1)  # (n_fft, 1)
         lo = self.erb_lo_freq.unsqueeze(0)  # (1, n_erb)
         hi = self.erb_hi_freq.unsqueeze(0)
-        mask = (freq_idx >= lo) & (freq_idx <= hi)
-        mask = mask.to(self.dtype)       
-        # We squeeze dim 1 to matmul with mask (freq, erb)
-        erb_int = torch.matmul(comp_int, mask)   # (batch, time, erb)  
+        mask = ((freq_idx >= lo) & (freq_idx <= hi)).to(self.dtype)
+        erb_int = torch.matmul(comp_int, mask)   # (batch, time, erb)
         erb_db = 10 * torch.log10(erb_int / (20e-6)**2 + 1e-8)
         # Interpolation of ERB levels back to FFT frequencies
         dist = (freq_idx - self.erb_fc.unsqueeze(0)).abs()  # (n_fft, n_erb)
         min_indices = torch.argmin(dist, dim=1)     # (n_fft,)
         erb_db_2f = erb_db[..., min_indices]
-        # Transformation of ERB spectrum into excitation
+        # Level-dependent filter slopes
         g = (comp_fq.unsqueeze(1) - self.erb_fc.unsqueeze(0)) / self.erb_fc.unsqueeze(0)
         g_abs = g.abs()
-        g_neg = g < 0   # (freq_bins_fft, n_erb)
+        g_neg = g < 0   # (n_fft, n_erb)
         p511 = 4*1000/f2erb(1000)
-        erb_val_fc = f2erb(self.erb_fc)
-        p51 = 4 * self.erb_fc / erb_val_fc # (n_erb,)
-        term = 0.35 * (p51 / p511) * (erb_db_2f.unsqueeze(-1) - 51.0)   # (batch, 1, time, freq, erb)
-        term = term.to(self._device_ref)       
-        p = p51.view(1, 1, 1, -1) - torch.where(g_neg.unsqueeze(0).unsqueeze(0), term, torch.zeros_like(term)) # same shape
-        # Calculation of w
+        p51 = 4 * self.erb_fc / f2erb(self.erb_fc)  # (n_erb,)
+        term = 0.35 * (p51 / p511) * (erb_db_2f.unsqueeze(-1) - 51.0)   # (batch, time, n_fft, n_erb)
+        term = term.to(self._device_ref)
+        p = p51.view(1, 1, 1, -1) - torch.where(g_neg.unsqueeze(0).unsqueeze(0), term, torch.zeros_like(term))
         pg = p * g_abs.unsqueeze(0).unsqueeze(0)
-        w = (1.0 + pg) * torch.exp(-pg)
-        # Summation to get excitation
-        intensity = (w * comp_int.unsqueeze(-1)).sum(dim=-2) 
-        excitation = intensity / (20e-6)**2
+        return (1.0 + pg) * torch.exp(-pg)
+    
+    def compute_excitation(self, sig: Tensor, db_scale: bool=True) -> Tensor:
+        sig = self._preprocess_signal(sig)
+        comp_fq, comp_int = self.compute_psd(sig)
+        w = self._filter_weights(comp_fq, comp_int)  # Filters set by the sound itself
+        excitation = self._apply_filters(comp_int, w)
         if db_scale:
             return 10*torch.log10(excitation + 1e-8)
-        else:
-            return excitation
+        return excitation
+    
+    def _sig_noise_excitations(self, sig: Tensor, noise: Tensor) -> Tuple[Tensor, Tensor]:
+        sig = self._preprocess_signal(sig)
+        noise = self._preprocess_signal(noise)
+        batch_size = sig.shape[0]
+        # PSDs of total sound, signal alone and noise alone, in a single call
+        comp_fq, comp_int = self.compute_psd(torch.cat([sig + noise, sig, noise], dim=0))
+        int_mix, int_sig, int_noise = comp_int.split(batch_size, dim=0)
+        # Filter parameters are set by the total sound, then reused for both components
+        w = self._filter_weights(comp_fq, int_mix)
+        return self._apply_filters(int_sig, w), self._apply_filters(int_noise, w)
     
     def inst_loudness(self, sig: Tensor) -> Tuple[Tensor, Tensor]:
         # First, compute excitation level
@@ -155,8 +170,7 @@ class CamLoudnessModel(nn.Module):
     
     def partial_loudness(self, sig:Tensor, noise:Tensor, eps: float=1e-12) -> Tuple[Tensor, Tensor]:
         # First, compute excitation levels
-        e_sig = self.compute_excitation(sig, db_scale=False)
-        e_noise = self.compute_excitation(noise, db_scale=False)
+        e_sig, e_noise = self._sig_noise_excitations(sig, noise)
         device = e_sig.device
         # Compute excitation at masked threshold
         tn = self.k * e_noise + self.tq
