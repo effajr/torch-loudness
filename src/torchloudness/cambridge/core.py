@@ -15,14 +15,17 @@ class CamLoudnessModel(nn.Module):
         super().__init__()
         self.dtype = torch.float32  
         self.fs = fs
-        self.register_buffer("_device_ref", torch.empty(0))    
+        self.register_buffer('_device_ref', torch.empty(0))    
         defaults = {'f_low': 20,
                     'erb_step': 0.25,
                     'erb_fc_min': 50,
-                    'erb_fc_max': 15000}
+                    'erb_fc_max': 15000,
+                    'field_type': 'diffuse'}
         defaults.update(kwargs)
         for (k, v) in defaults.items():
             setattr(self, k, v)
+        if self.field_type not in ['free', 'diffuse']:
+            raise ValueError(f"Field type must be 'free' or 'diffuse', got {self.field_type} instead")
         self.f_high = self.fs // 2
         self._load_data()
         self._setup_outer_middle_gains()
@@ -37,7 +40,7 @@ class CamLoudnessModel(nn.Module):
             
     def _setup_outer_middle_gains(self):
         data = self.data_raw
-        self.interp_outer = PchipInterpolator(data['f_outer'], data['tf_outer'])
+        self.interp_outer = PchipInterpolator(data['f_outer'], data[f'tf_outer_{self.field_type}'])
         self.interp_middle = PchipInterpolator(data['f_middle'], data['tf_middle'])
         self.outer_middle_tf = None
     
