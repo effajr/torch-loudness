@@ -62,7 +62,7 @@ class Glasberg2002(CamLoudnessModel):
         len_sig = in_sig.shape[1]
         out_sig = torch.zeros_like(in_sig)
         out_sig[:, 0] = in_sig[:, 0]
-        # Recursive ACG integration
+        # Recursive AGC integration
         for n in range(1, len_sig):
             s_n = in_sig[:, n]
             s_prev = out_sig[:, n-1]
