@@ -2,12 +2,13 @@ A PyTorch implementation of Loudness models
 ===
 
 This project is currently under development.
+The currently implemented models are derived from the MATLAB implementations provided in the [AMT (Auditory Modeling Toolbox)](https://amtoolbox.org/), and have been adapted and optimized for execution in PyTorch.
 
 ## Setup
-To install the package in editable mode
+To install the package in editable mode (clone from [Github](https://github.com/effajr/torch-loudness))
 ```bash
 cd <path-to-your-projects-folder>
-git clone git@gitlab.inria.fr:feffa/torchloudness.git
+git clone git@github.com:effajr/torch-loudness.git
 cd torchloudness
 pip install -e .
 ``` 
