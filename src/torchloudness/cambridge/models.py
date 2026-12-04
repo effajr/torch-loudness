@@ -47,7 +47,7 @@ class Glasberg2002(CamLoudnessModel):
         batch_size = in_sig.shape[0]
         return in_sig.as_strided(size=(batch_size, n_frames, frame_len), stride=(in_sig.stride(0), hop, 1))
 
-    def acg_integration(self, in_sig: Tensor, alpha_a: Optional[float] = None, alpha_r: Optional[float] = None, mode: Optional[str] = None) -> Tensor:
+    def agc_integration(self, in_sig: Tensor, alpha_a: Optional[float] = None, alpha_r: Optional[float] = None, mode: Optional[str] = None) -> Tensor:
         # Definition of integration parameters
         if not alpha_a or not alpha_r:
             if mode:
