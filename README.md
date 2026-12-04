@@ -47,9 +47,9 @@ model = Glasberg2002(time_step=1e-3, fs=16000).to("cuda")  # Don't use `to.("cud
 # Instantaneous loudness
 spec_loud, mono_loud = model.inst_loudness(sig=x)
 # Short-term loudness
-mono_stloud = moodel.acg_integration(in_sig=mono_loud, mode="short")
+mono_stloud = model.agc_integration(in_sig=mono_loud, mode="short")
 # Long-term loudness
-mono_ltloud = moodel.acg_integration(in_sig=mono_stloud, mode="long")
+mono_ltloud = model.agc_integration(in_sig=mono_stloud, mode="long")
 # Partial loudness
 spec_part_loud, mono_part_loud = model.partial_loudness(sig=x, noise=y)
 ``` 
