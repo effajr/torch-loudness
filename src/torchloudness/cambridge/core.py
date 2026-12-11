@@ -163,7 +163,7 @@ class CamLoudnessModel(nn.Module):
         spec_loud3 = self.c * (excitation / 1.04e6).pow(0.5)  # Eq. 9
         # Specific loudness: masks
         mask1 = (excitation < self.tq).to(dtype=self.dtype, device=device)
-        mask2 = ((excitation <= 1e10).to(int) & (excitation > self.tq).to(int)).to(dtype=self.dtype, device=device)
+        mask2 = ((excitation <= 1e10).to(int) & (excitation >= self.tq).to(int)).to(dtype=self.dtype, device=device)
         mask3 = (excitation > 1e10).to(dtype=self.dtype, device=device)  # End of Sec. 1.6 in the paper
         # Specific loudness
         spec_loud = spec_loud1*mask1 + spec_loud2*mask2 + spec_loud3*mask3
